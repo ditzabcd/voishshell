@@ -1,0 +1,12 @@
+cat << 'FIRST' > /tmp/voish-batch-a
+alpha
+FIRST
+cat << 'SECOND' > /tmp/voish-batch-b
+beta
+SECOND
+cat << 'MAKEFILE' > /tmp/voish-batch-makefile
+metainstall.sh metamount.sh metauninstall.sh extra
+MAKEFILE
+sed -i 's/metainstall.sh metamount.sh metauninstall.sh //g' /tmp/voish-batch-makefile
+printf '%s %s %s\n' "$(cat /tmp/voish-batch-a)" "$(cat /tmp/voish-batch-b)" "$(cat /tmp/voish-batch-makefile)"
+rm -f /tmp/voish-batch-a /tmp/voish-batch-b /tmp/voish-batch-makefile

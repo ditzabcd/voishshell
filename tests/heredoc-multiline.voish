@@ -1,0 +1,5 @@
+cat <<EOF <<BAR
+first
+EOF
+second
+BAR

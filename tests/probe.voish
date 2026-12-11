@@ -1,0 +1,12 @@
+echo start
+for i in a b c; do echo "for:$i"; done
+i=0
+while [ "$i" -lt 2 ]; do echo "while:$i"; i=$((i+1)); done
+case abc in a*) echo case-ok;; *) echo case-bad;; esac
+f() { echo "func:$1"; }
+f hello
+echo "arith:$((2+3*4))"
+echo glob:*
+echo "brace:${HOME}"
+if [ -n "$HOME" ]; then echo if-ok; fi
+echo done

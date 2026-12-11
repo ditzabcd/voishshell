@@ -1,0 +1,36 @@
+echo "===== TEST 1 ====="
+echo "voish parser works"
+
+echo "===== TEST 2 ====="
+uname -r
+
+echo "===== TEST 3 ====="
+whoami
+
+echo "===== TEST 4 ====="
+pwd
+
+echo "===== TEST 5 ====="
+ls -la
+
+echo "===== TEST 6 ====="
+echo "test pipeline"
+printf "alpha\\nbeta\\ngamma\\n" | grep beta
+
+echo "===== TEST 7 ====="
+echo "test command substitution"
+echo "$(uname -s)"
+
+echo "===== TEST 8 ====="
+echo "test variable"
+testvar=voish
+echo "$testvar"
+
+echo "===== TEST 9 ====="
+echo "test conditional"
+if test -d "$HOME"; then
+    echo "home directory detected"
+fi
+
+echo "===== TEST 10 ====="
+echo "all parser tests completed"

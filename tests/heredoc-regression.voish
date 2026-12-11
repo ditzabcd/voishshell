@@ -1,0 +1,12 @@
+cat <<EOF
+heredoc-one
+heredoc-two
+EOF
+cat << 'STOP' > /tmp/voish-heredoc-regression.txt
+quoted-body-$HOME
+STOP
+cat /tmp/voish-heredoc-regression.txt
+cat <<EOF | grep -qx pipeline-body
+pipeline-body
+EOF
+echo heredoc-after

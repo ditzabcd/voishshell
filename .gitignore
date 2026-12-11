@@ -1,0 +1,36 @@
+# Native build products
+/voish
+*.o
+*.a
+*.so
+*.so.*
+*.dylib
+*.exe
+*.gcda
+*.gcno
+*.gcov
+/build/
+/dist/
+/core
+/core.*
+
+# Python test caches and local environments
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local configuration, credentials, and editor files
+.env
+.env.*
+*.pem
+*.key
+*.swp
+*.swo
+*~
+.DS_Store
+.idea/
+.vscode/
+.voish_history
+
+# This repository intentionally has no GitHub Actions workflows.
+/.github/workflows/

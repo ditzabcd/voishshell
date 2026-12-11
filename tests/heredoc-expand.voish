@@ -1,0 +1,4 @@
+WHO=world
+cat <<EOF
+hello $WHO
+EOF
