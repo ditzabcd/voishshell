@@ -12,6 +12,7 @@ make -j2
 make test
 make test-heredoc
 make test-runtime
+make test-terminal
 make test-sanitize
 ```
 
@@ -28,6 +29,11 @@ separately from passing cases.
 Linux process/resource usage. Its full mode requires `/proc`, `ldd`, and working
 pseudoterminals. Run the harnesses instead of invoking the legacy `.voish`
 fixtures directly: the harness isolates their historical temporary filenames.
+
+`tests/terminal_rendering.py` checks screen contents and cursor positions over
+a PTY, including multiline paste, sustained arrow repeat, wrapping, UTF-8,
+editing, history, completion and paste capacity. Its small VT screen model uses
+only the Python standard library and is not part of the shell binary.
 
 The repository intentionally has no GitHub Actions workflows. Run checks
 manually and include the relevant results in your pull request. Historical

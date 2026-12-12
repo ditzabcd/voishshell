@@ -142,11 +142,12 @@ static size_t common_prefix_len(const MatchList *ml)
     return len;
 }
 
-void completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len)
+int completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len)
 {
     size_t word_start = *cur;
     while (word_start > 0 &&
            buf[word_start - 1] != ' ' && buf[word_start - 1] != '\t' &&
+           buf[word_start - 1] != '\n' &&
            buf[word_start - 1] != ';' && buf[word_start - 1] != '|' &&
            buf[word_start - 1] != '&') {
         --word_start;
@@ -156,14 +157,14 @@ void completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len)
     while (check > 0 && (buf[check - 1] == ' ' || buf[check - 1] == '\t'))
         --check;
     int is_first_word = (check == 0 ||
-                         buf[check - 1] == ';' ||
+                         buf[check - 1] == ';' || buf[check - 1] == '\n' ||
                          buf[check - 1] == '|' ||
                          buf[check - 1] == '&');
 
     size_t tok_len = *cur - word_start;
     char token[2048];
     if (tok_len >= sizeof(token))
-        return;
+        return 0;
     memcpy(token, buf + word_start, tok_len);
     token[tok_len] = '\0';
 
@@ -201,7 +202,7 @@ void completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len)
     }
 
     if (ml.count == 0)
-        return;
+        return 0;
 
     if (ml.count > 1)
         matches_sort(&ml);
@@ -209,6 +210,7 @@ void completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len)
     size_t plen = strlen(prefix);
     size_t cplen = (ml.count == 1) ? strlen(ml.items[0]) : common_prefix_len(&ml);
 
+    int listed = 0;
     if (cplen > plen) {
         char insertion[4096];
         size_t add = 0;
@@ -233,6 +235,7 @@ void completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len)
             }
         }
     } else if (ml.count > 1) {
+        listed = 1;
         fputc('\n', stdout);
         int limit = ml.count > 40 ? 40 : ml.count;
         for (int i = 0; i < limit; ++i) {
@@ -246,4 +249,5 @@ void completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len)
 
     (void)replace_start;
     matches_free(&ml);
+    return listed;
 }

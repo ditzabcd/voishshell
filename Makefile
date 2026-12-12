@@ -21,7 +21,7 @@ SRCS := src/main.c \
 OBJS := $(SRCS:.c=.o)
 TARGET := voish
 
-.PHONY: all clean install uninstall release test test-heredoc test-runtime test-sanitize
+.PHONY: all clean install uninstall release test test-heredoc test-runtime test-terminal test-sanitize
 
 all: $(TARGET)
 
@@ -50,6 +50,9 @@ test-heredoc: $(TARGET)
 test-runtime: $(TARGET)
 	python3 tests/runtime.py --voish ./$(TARGET)
 
+test-terminal: $(TARGET)
+	python3 tests/terminal_rendering.py --voish ./$(TARGET)
+
 test-sanitize:
 	@task_root="$${TMPDIR:-/tmp}"; test ! -d /tmp/opencode || task_root=/tmp/opencode; \
 	task_dir=$$(mktemp -d "$$task_root/voish-sanitize-XXXXXX") || exit 1; \
@@ -59,7 +62,9 @@ test-sanitize:
 	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
 	python3 tests/compatibility.py --voish "$$task_dir/voish" && \
 	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
-	python3 tests/runtime.py --voish "$$task_dir/voish" --adversarial-only
+	python3 tests/runtime.py --voish "$$task_dir/voish" --adversarial-only && \
+	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
+	python3 tests/terminal_rendering.py --voish "$$task_dir/voish"
 
 clean:
 	rm -f $(OBJS) $(TARGET)

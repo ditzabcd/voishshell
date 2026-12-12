@@ -84,3 +84,59 @@ of the implementation, OS and toolchain boundaries, build/install error handling
 unchanged concurrency, text-only contents and credential-pattern scanning,
 preserved performance/resource behavior, test dependencies, contribution guidance,
 intentional repository URLs, and the source hashes used to check regressions.
+
+## Multiline terminal editing — 2026-12-13
+
+CONFIRMED: discovery traced `terminal_readline`, raw-mode input, bracketed paste,
+UTF-8 boundaries, history, completion output, prompts, and the PTY suite.
+The old redraw clears only one physical line and prints the buffer plus its
+prefix to position the cursor. Neither operation tracks newline/wrapped rows.
+
+VERIFIED protocol reference: XTerm Control Sequences, CUU/CUD/CHA, ED/EL,
+DECAWM, bracketed paste (https://invisible-island.net/xterm/ctlseqs/ctlseqs.html).
+CR does not return to the start of a multiline edit; EL does not clear other rows.
+
+| Decision | Reason and evidence | Tradeoff |
+| --- | --- | --- |
+| Track physical input coordinates and a bounded viewport | Newlines, wrapping and wide characters invalidate byte-count cursor positioning | Layout scans are linear in the bounded input size; no full-screen buffer or runtime library |
+| Move the terminal cursor without reprinting unchanged text | Key repeat must not reproduce buffer contents or scroll the screen | Crossing the visible viewport requires a repaint |
+| Paint each visible row once; explicitly normalize right-margin wrapping | A byte prefix is not a terminal cursor address | Terminal width is read with ioctl; standard 80x24 fallback only when unavailable |
+| Consume complete CSI/SS3 and bracketed-paste framing | Unsupported sequences and over-capacity paste must not leak into editable commands | Input remains limited to VOISH_MAX_INPUT; excess paste bytes are discarded through its terminator |
+| Check screen cells and cursor through a small test-only VT model | Existing PTY tests checked execution, not what remained visible | Python standard library only; emulator covers the controls used by these tests |
+
+INFERRED architecture gate: retain the existing editor, buffer and history;
+add only local layout state and libc character-width handling. Tests must first
+reproduce baseline screen corruption, then verify rendering, execution, editing,
+repeat, wrapping, Unicode, capacity and resource behavior on the fix.
+
+VERIFIED: the screen regression fails on the installed pre-fix binary immediately
+after three-line paste: the first two lines are displayed twice. The fixed build
+passes 13 screen scenarios, including sustained repeat, 100 deterministic mixed
+edits, wide/combining characters, tabs, CRLF, exact margins at 20/32/80 columns,
+viewport scrolling, history, completion output and over-capacity paste framing.
+The same 13 scenarios pass under ASan/UBSan. Differential results remain
+187 pass, 0 fail, 6 unsupported and 25 expected differences; 163 adversarial
+inputs and the original ten PTY checks also pass.
+
+VERIFIED resource comparison: 20 arrow movements on a three-line input produce
+80 bytes of cursor controls instead of 2,300 bytes of redraw output (96.5% less).
+The default binary grows from 161,672 to 166,160 bytes, remains libc-only, and
+has no idle children, sockets, or CPU ticks during the 250ms observation. Idle
+RSS in this run is 2,028 KiB versus 2,020 KiB for the previous installed binary.
+Timing samples vary with concurrent compiler/test load; they do not establish
+a startup speed improvement.
+
+VERIFIED final review: correctness and regression are covered by screen and
+execution tests; architecture retains the buffer/history/editor; edge cases
+cover wrapping, UTF-8 and capacity; allocation, locale lifetime, descriptor and
+terminal restoration paths were reviewed; signal/job-control checks pass;
+paste cannot spill excess bytes into command execution; output and memory remain
+bounded; no new process, service or runtime dependency was added. Protocol
+constants (escape timeout, tab stops and fallback terminal size) are explicit.
+The test-only VT model covers the controls exercised here, not every terminal
+protocol, emoji grapheme cluster or asynchronous external-output scenario.
+
+CONFIRMED publication review: the new PTY capacity test previously inferred
+completion from a quiet output interval. Its command-result check now waits
+for the expected marker within the existing deadline. This changes test
+synchronization only and retains all capacity/no-execution assertions.

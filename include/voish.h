@@ -167,7 +167,7 @@ void terminal_restore_tty(void);
 char *terminal_readline(const char *prompt, VoishHistory *history);
 
 /* completion.c */
-void completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len);
+int completion_complete(char *buf, size_t *len, size_t *cur, size_t max_len);
 
 /* parser.c */
 int tokenize_line(const char *line, TokenList *list);

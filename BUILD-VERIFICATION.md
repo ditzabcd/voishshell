@@ -163,3 +163,44 @@ The Makefile default now uses `/bin/sh`; no runtime C code was changed. The
 full Bash differential and PTY results at the top are the earlier implementation
 verification, not additional reruns during packaging. Other Linux distributions,
 architectures, WSL, and non-Linux operating systems were not tested here.
+
+## Multiline editor fix — 2026-12-13
+
+VERIFIED: the previous installed binary duplicates the first two rows after a
+three-line paste in the new PTY screen test. The repaired editor tracks display
+rows/columns independently from buffer byte offsets, moves the cursor directly
+for unchanged input, and paints a bounded visible viewport only on content or
+viewport changes. Paste framing is drained even when the input limit is reached.
+
+- Default C11/O2 and separate O3/LTO builds pass 13 screen scenarios from
+  `make test-terminal`, including sustained arrow repeat, mixed editing,
+  Unicode/tabs, multiline history/completion, exact margins, large pastes and
+  over-capacity paste framing.
+- ASan/UBSan with leak detection pass those same scenarios, 163 adversarial
+  inputs, and the differential suite (187 pass, 0 fail, 25 expected differences,
+  6 unsupported). The original ten runtime PTY checks also pass.
+- Default binary: 166,160 bytes, versus 161,672 previously; no new linked
+  libraries. Idle RSS: 2,028 KiB; zero child processes, sockets or CPU ticks over
+  the 250ms observation. Startup median in 60 samples was 2.277 ms; concurrent
+  verification load makes comparison with historical timings inconclusive.
+- Twenty arrow movements on a three-line input write 80 bytes instead of 2,300
+  bytes, a 96.5% reduction in terminal output for that case.
+
+The tested O2 binary was installed atomically at `/usr/local/bin/voish`; its
+previous version was backed up under `/root/voish-backups/20261213-005003/`.
+Existing shell processes keep their original executable until replaced or
+closed. Source synchronization and README updates are recorded below.
+
+## Source synchronization and installation guide — 2026-12-13
+
+VERIFIED: README describes the shell's functions, editing keys, startup files,
+source builds, installation/removal, updates, and the purpose of each test
+target. It includes exactly 20 distinct distribution recipes. Local Markdown
+links/anchors and GitHub-rendered tables were checked. These recipes do not
+extend the tested OS matrix: direct execution remains Arch Linux x86-64 only.
+
+CONFIRMED: a pre-publication test rerun exposed a timing-sensitive assertion in
+the new PTY harness: command completion was assumed after 40ms without output.
+The capacity recovery check now waits for its actual output marker with the
+existing overall timeout, rather than assuming completion from output silence.
+The runtime binary is unchanged by this test synchronization adjustment.

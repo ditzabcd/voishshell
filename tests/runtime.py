@@ -91,7 +91,7 @@ def pty_checks(shell, root):
         checks.append("typeahead")
         t.send(b"echo 'unfinished\n")
         t.expect(b"\x1b[?2004l")
-        t.expect(b"\x1b[?2004h> ")
+        t.expect(b"\x1b[?2004h\r\x1b[J> ")
         t.send(b"\x03")
         t.expect(b"\x1b[?2004h")
         t.send(b"echo $?\n")
